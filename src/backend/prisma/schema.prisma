@@ -1,0 +1,184 @@
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum MeetingStatus {
+  SCHEDULED
+  STARTING
+  ACTIVE
+  ENDING
+  ENDED
+  CANCELLED
+  FAILED
+}
+
+enum ParticipantRole {
+  HOST
+  PARTICIPANT
+}
+
+enum ParticipationStatus {
+  WAITING
+  APPROVED
+  RESERVED
+  JOINED
+  DISCONNECTED
+  LEFT
+  REJECTED
+  KICKED
+}
+
+model User {
+  id                  String               @id @default(uuid()) @db.Uuid
+  // Store normalized lowercase email; the migration also enforces normalization.
+  email               String               @unique @db.VarChar(254)
+  displayName         String               @map("display_name") @db.VarChar(100)
+  passwordHash        String               @map("password_hash") @db.VarChar(255)
+  avatarUrl           String?              @map("avatar_url")
+  createdAt           DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
+  ownedRooms          Room[]
+  hostedSessions      MeetingSession[]
+  participations      Participation[]
+  authSessions        AuthSession[]
+  passwordResetTokens PasswordResetToken[]
+
+  @@map("users")
+}
+
+model Room {
+  id                 String           @id @default(uuid()) @db.Uuid
+  name               String           @db.VarChar(100)
+  code               String           @unique @db.VarChar(32)
+  ownerId            String           @map("owner_id") @db.Uuid
+  // A CHECK constraint in the migration enforces 1..50, including the host.
+  maxParticipants    Int              @default(50) @map("max_participants")
+  waitingRoomEnabled Boolean          @default(false) @map("waiting_room_enabled")
+  isLocked           Boolean          @default(false) @map("is_locked")
+  createdAt          DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+  owner              User             @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  sessions           MeetingSession[]
+
+  @@index([ownerId, createdAt])
+  @@map("rooms")
+}
+
+model MeetingSession {
+  id              String          @id @default(uuid()) @db.Uuid
+  roomId          String          @map("room_id") @db.Uuid
+  hostId          String          @map("host_id") @db.Uuid
+  status          MeetingStatus   @default(SCHEDULED)
+  livekitRoomName String          @unique @map("livekit_room_name") @db.VarChar(128)
+  scheduledAt     DateTime?       @map("scheduled_at") @db.Timestamptz(3)
+  startedAt       DateTime?       @map("started_at") @db.Timestamptz(3)
+  endedAt         DateTime?       @map("ended_at") @db.Timestamptz(3)
+  stateVersion    Int             @default(0) @map("state_version")
+  createdAt       DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+  room            Room            @relation(fields: [roomId], references: [id], onDelete: Restrict)
+  host            User            @relation(fields: [hostId], references: [id], onDelete: Restrict)
+  participations  Participation[]
+
+  // The migration adds a partial unique index for STARTING/ACTIVE/ENDING.
+  @@index([roomId, createdAt])
+  @@index([hostId, createdAt])
+  @@index([status, scheduledAt])
+  @@map("meeting_sessions")
+}
+
+model Participation {
+  id             String               @id @default(uuid()) @db.Uuid
+  sessionId      String               @map("session_id") @db.Uuid
+  userId         String               @map("user_id") @db.Uuid
+  role           ParticipantRole      @default(PARTICIPANT)
+  status         ParticipationStatus  @default(WAITING)
+  reservedUntil  DateTime?            @map("reserved_until") @db.Timestamptz(3)
+  reconnectUntil DateTime?            @map("reconnect_until") @db.Timestamptz(3)
+  joinedAt       DateTime?            @map("joined_at") @db.Timestamptz(3)
+  leftAt         DateTime?            @map("left_at") @db.Timestamptz(3)
+  createdAt      DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
+  session        MeetingSession       @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  user           User                 @relation(fields: [userId], references: [id], onDelete: Restrict)
+  visits         ParticipationVisit[]
+
+  @@unique([sessionId, userId])
+  @@index([userId, createdAt])
+  @@index([sessionId, status])
+  @@map("participations")
+}
+
+model ParticipationVisit {
+  id                    String        @id @default(uuid()) @db.Uuid
+  participationId       String        @map("participation_id") @db.Uuid
+  livekitParticipantSid String        @unique @map("livekit_participant_sid") @db.VarChar(64)
+  joinedAt              DateTime      @default(now()) @map("joined_at") @db.Timestamptz(3)
+  leftAt                DateTime?     @map("left_at") @db.Timestamptz(3)
+  participation         Participation @relation(fields: [participationId], references: [id], onDelete: Cascade)
+
+  // The migration permits only one open visit per participation.
+  @@index([participationId, joinedAt])
+  @@map("participation_visits")
+}
+
+model AuthSession {
+  id            String         @id @default(uuid()) @db.Uuid
+  userId        String         @map("user_id") @db.Uuid
+  expiresAt     DateTime       @map("expires_at") @db.Timestamptz(3)
+  revokedAt     DateTime?      @map("revoked_at") @db.Timestamptz(3)
+  createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  refreshTokens RefreshToken[]
+
+  @@index([userId, revokedAt])
+  @@index([expiresAt])
+  @@map("auth_sessions")
+}
+
+model RefreshToken {
+  id            String      @id @default(uuid()) @db.Uuid
+  authSessionId String      @map("auth_session_id") @db.Uuid
+  tokenHash     String      @unique @map("token_hash") @db.Char(64)
+  expiresAt     DateTime    @map("expires_at") @db.Timestamptz(3)
+  consumedAt    DateTime?   @map("consumed_at") @db.Timestamptz(3)
+  revokedAt     DateTime?   @map("revoked_at") @db.Timestamptz(3)
+  createdAt     DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  authSession   AuthSession @relation(fields: [authSessionId], references: [id], onDelete: Cascade)
+
+  @@index([authSessionId])
+  @@index([expiresAt])
+  @@map("refresh_tokens")
+}
+
+model PasswordResetToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash") @db.Char(64)
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(3)
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("password_reset_tokens")
+}
+
+model WebhookEvent {
+  id              String   @id @db.Uuid
+  eventType       String   @map("event_type") @db.VarChar(64)
+  sourceCreatedAt DateTime @map("source_created_at") @db.Timestamptz(3)
+  processedAt     DateTime @default(now()) @map("processed_at") @db.Timestamptz(3)
+
+  @@index([processedAt])
+  @@map("webhook_events")
+}

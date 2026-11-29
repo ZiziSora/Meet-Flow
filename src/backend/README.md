@@ -1,3 +1,20 @@
+﻿## MeetFlow: Prisma và PostgreSQL
+
+Hướng dẫn setup local/Supabase, migration và kiểm thử database:
+[DatabaseSetup.md](../../docs/DatabaseSetup.md).
+
+```powershell
+npm.cmd ci
+# Cấu hình .env với URL PostgreSQL/Supabase theo DatabaseSetup.md trước khi migrate.
+npm.cmd run db:deploy
+npm.cmd run start:dev
+```
+
+Các lệnh trên chạy từ `src/backend`, sử dụng PostgreSQL/Supabase đã có.
+Backend yêu cầu database truy cập được khi khởi động. Authentication và API tạo/xem phòng dùng PostgreSQL qua Prisma.
+
+---
+
 <p align="center">
   <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
 </p>
@@ -130,3 +147,39 @@ Nest is an MIT-licensed open source project. It can grow thanks to the sponsors 
 ## License
 
 Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+
+## Test Room API bằng Postman
+
+Chạy npm run start:dev từ src/backend. Base URL: http://localhost:3000.
+
+1. POST /api/v1/auth/login với email/password tài khoản đã đăng ký.
+   Thêm Origin khớp APP_ORIGIN trong .env (ví dụ http://localhost:5173).
+2. Copy accessToken, chọn Authorization → Bearer Token cho các request phòng.
+3. POST /api/v1/rooms, Body → raw → JSON: {"name":"Team Meeting"}.
+   Chỉ gửi name; backend tự gắn người đăng nhập làm chủ phòng.
+4. GET /api/v1/rooms để xem phòng của mình, mới nhất trước.
+5. GET /api/v1/rooms/<id> để xem chi tiết; tài khoản khác nhận 404.
+6. PATCH /api/v1/rooms/<id>, Body → raw → JSON: {"name":"Tên phòng mới"}.
+   Dùng Bearer Token của chủ phòng. Thành công trả 200 cùng bản ghi phòng đã sửa.
+   Tên bắt buộc là chuỗi từ 1–100 ký tự sau trim; body rỗng, null hoặc có trường
+   thừa như ownerId/code trả 400. Phòng không tồn tại hoặc thuộc người khác trả
+   404 (Room not found); token thiếu/sai/đã logout trả 401; ID sai UUID trả 400.
+   Gửi lại cùng tên vẫn thành công. Chỉ name và updatedAt được cập nhật.
+
+Response tạo phòng là 201 và gồm id, name, code, ownerId, maxParticipants,
+waitingRoomEnabled, isLocked, createdAt, updatedAt. Mặc định giới hạn 50,
+waiting room tắt và chưa khóa. Chưa tạo phiên họp/media.
+
+Thiếu/sai token trả 401; body không hợp lệ hoặc ID không phải UUID trả 400.
+Nếu không sinh được mã duy nhất sau 3 lần, API trả 503 với thông báo:
+“Tạm thời chưa thể tạo phòng. Vui lòng thử lại.” Backend ghi log nguyên nhân.
+GET /api/v1/rooms/status là kiểm tra trạng thái công khai.
+Các route /rooms cũ và API DELETE mẫu đã được gỡ. PATCH mới chỉ hỗ trợ đổi tên.
+
+Kiểm thử tích hợp dùng database PGlite riêng: npm run test:database.
+Không cần sửa schema hoặc thêm migration cho API phòng.
+
+## Meeting lifecycle
+
+See [Meetings.md](../../docs/Meetings.md) for API requests, transaction boundaries,
+host/owner leave rules, stale-version conflicts and isolated PostgreSQL testing.

@@ -35,3 +35,11 @@ report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
 .DS_Store
 Thumbs.db
 Desktop.ini
+
+
+SelfLearning/
+
+# Prisma Client is generated from the committed schema before builds/tests.
+src/backend/src/generated/prisma/
+
+docs/
