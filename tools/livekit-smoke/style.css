@@ -1,0 +1,79 @@
+﻿:root {
+  font:
+    16px system-ui,
+    sans-serif;
+  color: #173c31;
+  background: #f4f7f5;
+}
+body {
+  margin: 0;
+}
+main {
+  max-width: 1000px;
+  margin: auto;
+  padding: 28px;
+}
+label {
+  display: grid;
+  gap: 8px;
+}
+form {
+  display: grid;
+  gap: 16px;
+}
+input,
+textarea,
+button {
+  font: inherit;
+  padding: 12px;
+  border: 1px solid #8b9e93;
+  border-radius: 8px;
+}
+textarea {
+  overflow-wrap: anywhere;
+}
+button {
+  cursor: pointer;
+  background: #14634c;
+  color: white;
+  min-height: 44px;
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+#tracks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+  gap: 16px;
+}
+#tracks section {
+  padding: 12px;
+  background: white;
+  border-radius: 12px;
+}
+video {
+  width: 100%;
+  max-height: 300px;
+  background: #182622;
+}
+pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: white;
+  padding: 16px;
+}
+#error {
+  color: #9f1239;
+}
+input:focus-visible,
+textarea:focus-visible,
+button:focus-visible {
+  outline: 3px solid #047857;
+  outline-offset: 3px;
+}

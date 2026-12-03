@@ -1,0 +1,59 @@
+﻿<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>LiveKit local smoke test</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <main>
+      <h1>LiveKit local smoke test</h1>
+      <p>Independent test tool — not a MeetFlow meeting. Local Docker only.</p>
+      <form id="connect-form">
+        <label
+          >Server URL<input
+            id="url"
+            value="ws://localhost:7880"
+            required /></label
+        ><label
+          >10-minute participant token<textarea
+            id="token"
+            rows="3"
+            required
+            spellcheck="false"
+            autocomplete="off"
+          ></textarea></label
+        ><button id="connect">Connect</button>
+      </form>
+      <p id="status" role="status">Disconnected</p>
+      <p id="identity"></p>
+      <p id="error" role="alert"></p>
+      <div class="controls">
+        <button id="prepare-ice" type="button">Allow microphone for local ICE</button>
+        <button id="synthetic" disabled>Publish test audio/video</button
+        ><button id="devices" disabled>Enable real camera/mic</button
+        ><button id="disconnect" disabled>Disconnect</button
+        ><button id="play">Play remote audio</button>
+      </div>
+      <p>
+        Use headphones. Test tone starts quietly. If local ICE/TCP fails, click
+        Allow microphone for local ICE before Connect and approve the prompt.
+        This permission check immediately stops capture and does not publish audio.
+        Enable real camera/mic publishes real devices only after connection.
+      </p>
+      <h2>Participants</h2>
+      <ul id="participants"></ul>
+      <h2>Media tracks</h2>
+      <div id="tracks"></div>
+      <h2>Received media statistics</h2>
+      <pre id="stats">No media received yet.</pre>
+      <p>
+        Check selected ICE candidates in chrome://webrtc-internals or
+        about:webrtc. Increasing inbound bytes and rendered video/audio are
+        required to pass.
+      </p>
+    </main>
+    <script type="module" src="/main.js"></script>
+  </body>
+</html>

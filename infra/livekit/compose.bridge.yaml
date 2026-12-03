@@ -1,0 +1,17 @@
+# Local Docker Desktop fallback: only loopback host ports are published.
+name: meetflow-livekit-local
+services:
+  livekit:
+    image: livekit/livekit-server:v1.13.11
+    ports:
+      - "127.0.0.1:7880:7880/tcp"
+      - "127.0.0.1:7881:7881/tcp"
+    command: ["--dev", "--bind", "0.0.0.0", "--config", "/etc/livekit/local.yaml"]
+    volumes:
+      - ./livekit.bridge.yaml:/etc/livekit/local.yaml:ro
+    restart: "no"
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

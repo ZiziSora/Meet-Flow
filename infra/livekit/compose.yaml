@@ -1,0 +1,15 @@
+﻿name: meetflow-livekit-local
+services:
+  livekit:
+    image: livekit/livekit-server:v1.13.11
+    network_mode: host
+    command:
+      ["--dev", "--bind", "127.0.0.1", "--config", "/etc/livekit/local.yaml"]
+    volumes:
+      - ./livekit.local.yaml:/etc/livekit/local.yaml:ro
+    restart: "no"
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

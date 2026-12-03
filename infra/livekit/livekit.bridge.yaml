@@ -1,0 +1,11 @@
+# Bind all interfaces INSIDE the isolated container; host ports are loopback-only.
+# Local-only public dev credentials. No LAN/public port publishing.
+port: 7880
+bind_addresses: ["0.0.0.0"]
+rtc:
+  tcp_port: 7881
+  force_tcp: true
+  use_external_ip: false
+  node_ip: 127.0.0.1
+logging:
+  level: info
